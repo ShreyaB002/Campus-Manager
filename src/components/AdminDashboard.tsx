@@ -543,7 +543,7 @@ export const AdminDashboard: React.FC<Props> = ({
                 <input
                   required
                   type="email"
-                  placeholder="gate3@campusdemo.com"
+                  placeholder="organizer@college.edu"
                   value={orgEmail}
                   onChange={(e) => setOrgEmail(e.target.value)}
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
@@ -629,7 +629,7 @@ export const AdminDashboard: React.FC<Props> = ({
           <div className="rounded-2xl border border-slate-800 bg-[#0b1224]/95 p-6">
             <h2 className="text-sm font-semibold text-white">Workshop-Wise Attendance</h2>
             <div className="mt-4 h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                   <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />

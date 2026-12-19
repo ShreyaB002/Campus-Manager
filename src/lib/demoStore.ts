@@ -98,7 +98,11 @@ export function loadDemoDatabase(): DemoDatabase {
 }
 
 export function saveDemoDatabase(db: DemoDatabase): DemoDatabase {
-  localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+  try {
+    localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    throw new Error('Browser storage is full. Try uploading a smaller photo or resetting demo data.');
+  }
   return db;
 }
 
@@ -505,7 +509,7 @@ function buildParticipantInfo(
  * Returns the exact verification result without fabricating or simulating matches.
  */
 export function evaluateScanCode(
-  db: DemoDatabase,
+  _db: DemoDatabase,
   params: {
     workshopId: string;
     rawCode: string;
@@ -514,17 +518,19 @@ export function evaluateScanCode(
   }
 ): { result: ScanResult; updatedDb?: DemoDatabase } {
   const { workshopId, rawCode, organizer, autoConfirm } = params;
+  const freshDb = loadDemoDatabase();
   const now = new Date().toISOString();
-  const ws = db.workshops.find((w) => w.workshopId === workshopId);
+  const ws = freshDb.workshops.find((w) => w.workshopId === workshopId);
   const workshopTitle = ws?.title || workshopId;
 
   // Verify organizer authorization
   if (organizer.role !== 'admin') {
-    const allowed = db.gateAssignments.some(
+    const allowed = freshDb.gateAssignments.some(
       (a) => a.organizerUid === organizer.uid && a.workshopId === workshopId
     );
     if (!allowed) {
       return {
+        updatedDb: freshDb,
         result: {
           kind: 'unauthorized',
           headline: 'UNAUTHORIZED',
@@ -540,6 +546,7 @@ export function evaluateScanCode(
   const cleaned = rawCode.trim();
   if (!cleaned) {
     return {
+      updatedDb: freshDb,
       result: {
         kind: 'invalid',
         headline: 'INVALID QR',
@@ -553,7 +560,7 @@ export function evaluateScanCode(
 
   const upper = cleaned.toUpperCase();
   // Match either exact QR token OR Participant ID (backup manual lookup)
-  const participant = db.users.find(
+  const participant = freshDb.users.find(
     (u) =>
       u.role === 'student' &&
       ((u.qrToken && u.qrToken.toUpperCase() === upper) ||
@@ -562,6 +569,7 @@ export function evaluateScanCode(
 
   if (!participant) {
     return {
+      updatedDb: freshDb,
       result: {
         kind: 'invalid',
         headline: 'INVALID QR',
@@ -573,11 +581,12 @@ export function evaluateScanCode(
     };
   }
 
-  const info = buildParticipantInfo(db, participant);
+  const info = buildParticipantInfo(freshDb, participant);
   const isRegistered = info.registeredWorkshopIds.includes(workshopId);
 
   if (!isRegistered) {
     return {
+      updatedDb: freshDb,
       result: {
         kind: 'not-registered',
         headline: 'NOT REGISTERED',
@@ -590,9 +599,7 @@ export function evaluateScanCode(
     };
   }
 
-  const freshDb = loadDemoDatabase();
   const currentCheckIns = freshDb.checkIns;
-
   const existingCheckIn = currentCheckIns.find(
     (c) =>
       c.workshopId === workshopId &&
@@ -661,20 +668,21 @@ export function evaluateScanCode(
 }
 
 export function confirmEntryCheckIn(
-  db: DemoDatabase,
+  _db: DemoDatabase,
   params: {
     workshopId: string;
     studentUid: string;
     organizer: UserProfile;
   }
 ): { db: DemoDatabase; result: ScanResult } {
+  const freshDb = loadDemoDatabase();
   const now = new Date().toISOString();
-  const ws = db.workshops.find((w) => w.workshopId === params.workshopId);
+  const ws = freshDb.workshops.find((w) => w.workshopId === params.workshopId);
   const workshopTitle = ws?.title || params.workshopId;
-  const participant = db.users.find((u) => u.uid === params.studentUid);
+  const participant = freshDb.users.find((u) => u.uid === params.studentUid);
   if (!participant) {
     return {
-      db,
+      db: freshDb,
       result: {
         kind: 'invalid',
         headline: 'INVALID QR',
@@ -686,8 +694,7 @@ export function confirmEntryCheckIn(
     };
   }
 
-  const info = buildParticipantInfo(db, participant);
-  const freshDb = loadDemoDatabase();
+  const info = buildParticipantInfo(freshDb, participant);
   const duplicate = freshDb.checkIns.find(
     (c) =>
       c.workshopId === params.workshopId &&

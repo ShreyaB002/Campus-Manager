@@ -58,8 +58,11 @@ export const GateOrganizerPortal: React.FC<Props> = ({
 
   useEffect(() => {
     return () => {
-      if (scannerRef.current) {
-        scannerRef.current.stop().catch(() => {});
+      const scanner = scannerRef.current;
+      if (scanner) {
+        if (scanner.isScanning) {
+          scanner.stop().then(() => scanner.clear()).catch(() => {});
+        }
         scannerRef.current = null;
       }
     };
@@ -107,6 +110,9 @@ export const GateOrganizerPortal: React.FC<Props> = ({
   const startScanner = async () => {
     setCameraError('');
     try {
+      if (scannerRef.current?.isScanning) {
+        await scannerRef.current.stop().catch(() => {});
+      }
       const scanner = new Html5Qrcode('gate-qr-scanner');
       scannerRef.current = scanner;
       await scanner.start(
@@ -122,6 +128,7 @@ export const GateOrganizerPortal: React.FC<Props> = ({
       );
       setCameraOn(true);
     } catch {
+      scannerRef.current = null;
       setCameraError(
         'Camera permission denied or unavailable. Use the manual Participant ID / QR token lookup below.'
       );
@@ -130,10 +137,13 @@ export const GateOrganizerPortal: React.FC<Props> = ({
   };
 
   const stopScanner = async () => {
-    if (scannerRef.current) {
+    const scanner = scannerRef.current;
+    if (scanner) {
       try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
+        if (scanner.isScanning) {
+          await scanner.stop();
+        }
+        scanner.clear();
       } catch {
         // Ignore cleanup errors
       }
@@ -190,6 +200,7 @@ export const GateOrganizerPortal: React.FC<Props> = ({
               value={activeWorkshop.workshopId}
               onChange={(e) => {
                 setSelectedWsId(e.target.value);
+                lastScanRef.current = { token: '', ts: 0 };
                 setResult(null);
               }}
               className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
