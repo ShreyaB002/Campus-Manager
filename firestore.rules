@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 192 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'shreyabhuimbar002@gmail.com' && request.auth.token.email_verified == true) ||
+        request.auth.token.role == 'admin' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isAssignedOrganizer(workshopId) {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/gateAssignments/$(request.auth.uid + '__' + workshopId))
+      );
+    }
+
+    function isAnyOrganizer() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'organizer';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role']) &&
+        data.uid is string && isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.role in ['student', 'organizer', 'admin'] &&
+        (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 32)) &&
+        (!('college' in data) || (data.college is string && data.college.size() <= 160)) &&
+        (!('course' in data) || (data.course is string && data.course.size() <= 120)) &&
+        (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 40)) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 120000));
+    }
+
+    function isValidWorkshop(data) {
+      return data.keys().hasAll(['workshopId', 'title', 'instructor', 'capacity', 'venue', 'isActive']) &&
+        data.workshopId is string && isValidId(data.workshopId) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.instructor is string && data.instructor.size() <= 120 &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 1000 &&
+        data.venue is string && data.venue.size() <= 160 &&
+        data.isActive is bool;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['registrationId', 'studentUid', 'workshopId', 'participantId', 'registrationStatus']) &&
+        data.registrationId is string && isValidId(data.registrationId) &&
+        data.studentUid is string && isValidId(data.studentUid) &&
+        data.workshopId is string && isValidId(data.workshopId) &&
+        data.participantId is string && data.participantId.size() <= 32 &&
+        data.registrationStatus in ['confirmed', 'cancelled'];
+    }
+
+    function isValidQrToken(data) {
+      return data.keys().hasAll(['tokenId', 'studentUid', 'participantId', 'tokenHash', 'revoked']) &&
+        data.tokenId is string && data.tokenId.matches('^[a-f0-9]{64}$') &&
+        data.tokenHash is string && data.tokenHash.matches('^[a-f0-9]{64}$') &&
+        data.studentUid is string && isValidId(data.studentUid) &&
+        data.participantId is string && data.participantId.size() <= 32 &&
+        data.revoked is bool;
+    }
+
+    function isValidCheckIn(data) {
+      return data.keys().hasAll(['checkInId', 'studentUid', 'workshopId', 'organizerUid', 'checkInStatus']) &&
+        data.checkInId is string && isValidId(data.checkInId) &&
+        data.studentUid is string && isValidId(data.studentUid) &&
+        data.workshopId is string && isValidId(data.workshopId) &&
+        data.organizerUid is string && isValidId(data.organizerUid) &&
+        data.checkInStatus == 'checked_in';
+    }
+
+    function isValidGateAssignment(data) {
+      return data.keys().hasAll(['organizerUid', 'workshopId']) &&
+        data.organizerUid is string && isValidId(data.organizerUid) &&
+        data.workshopId is string && isValidId(data.workshopId);
+    }
+
+    // Startup connection probe
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Users (PII isolated to owner & admin; students CANNOT escalate their own role)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isSignedIn() && isValidUser(incoming()) &&
+        request.auth.uid == uid && incoming().uid == uid &&
+        (incoming().role == 'student' ||
+          (request.auth.token.email == 'shreyabhuimbar002@gmail.com' && request.auth.token.email_verified == true && incoming().role == 'admin'));
+      allow update: if isValidId(uid) && isSignedIn() && isValidUser(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid == uid &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobile', 'college', 'course', 'academicYear', 'photoURL', 'participantId']))
+      );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Workshops: Public read; Admin manages; atomic seat/check-in counter increments
+    match /workshops/{workshopId} {
+      allow get: if isValidId(workshopId);
+      allow list: if true;
+      allow create, delete: if isValidId(workshopId) && isAdmin();
+      allow update: if isValidId(workshopId) && isValidWorkshop(incoming()) && (
+        isAdmin() ||
+        (isSignedIn() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['registeredCount']) &&
+          incoming().registeredCount == existing().registeredCount + 1 &&
+          incoming().registeredCount <= existing().capacity) ||
+        (isAssignedOrganizer(workshopId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['checkedInCount']) &&
+          incoming().checkedInCount == existing().checkedInCount + 1)
+      );
+    }
+
+    // Registrations: Unique composite ID `${workshopId}__${studentUid}` prevents duplicate registrations
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && isSignedIn() && (
+        isAdmin() ||
+        (resource == null && (isAnyOrganizer() || registrationId.matches('.*__' + request.auth.uid + '$'))) ||
+        (resource != null && (existing().studentUid == request.auth.uid || isAssignedOrganizer(existing().workshopId)))
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.studentUid == request.auth.uid ||
+        isAssignedOrganizer(resource.data.workshopId)
+      );
+      allow create: if isValidId(registrationId) && isSignedIn() && isValidRegistration(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        registrationId == incoming().workshopId + '__' + request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    // Hashed QR Tokens: Keyed by SHA-256 tokenHash; non-PII lookup for assigned organizers
+    match /qrTokens/{tokenHash} {
+      allow get: if isValidId(tokenHash) && isSignedIn() && (
+        isAdmin() ||
+        resource == null ||
+        existing().studentUid == request.auth.uid ||
+        isAnyOrganizer()
+      );
+      allow list: if isSignedIn() && (isAdmin() || resource.data.studentUid == request.auth.uid);
+      allow create: if isValidId(tokenHash) && isSignedIn() && isValidQrToken(incoming()) &&
+        incoming().studentUid == request.auth.uid &&
+        tokenHash == incoming().tokenHash &&
+        incoming().revoked == false;
+      allow update, delete: if isValidId(tokenHash) && isAdmin();
+    }
+
+    // Check-Ins: Immutable unique composite ID `${workshopId}__${studentUid}` prevents duplicates
+    match /checkIns/{checkInId} {
+      allow get: if isValidId(checkInId) && isSignedIn() && (
+        isAdmin() ||
+        (resource == null && (isAnyOrganizer() || checkInId.matches('.*__' + request.auth.uid + '$'))) ||
+        (resource != null && (existing().studentUid == request.auth.uid || isAssignedOrganizer(existing().workshopId)))
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.studentUid == request.auth.uid ||
+        isAssignedOrganizer(resource.data.workshopId)
+      );
+      allow create: if isValidId(checkInId) && isSignedIn() && isValidCheckIn(incoming()) &&
+        checkInId == incoming().workshopId + '__' + incoming().studentUid &&
+        incoming().organizerUid == request.auth.uid &&
+        (isAdmin() || isAssignedOrganizer(incoming().workshopId));
+      allow update: if false;
+      allow delete: if isValidId(checkInId) && isAdmin();
+    }
+
+    // Gate Assignments: Admin creates/removes; organizer reads only their own assignment
+    match /gateAssignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && isSignedIn() && (
+        isAdmin() ||
+        existing().organizerUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (isAdmin() || resource.data.organizerUid == request.auth.uid);
+      allow create, update: if isValidId(assignmentId) && isAdmin() && isValidGateAssignment(incoming()) &&
+        assignmentId == incoming().organizerUid + '__' + incoming().workshopId;
+      allow delete: if isValidId(assignmentId) && isAdmin();
+    }
+  }
+}

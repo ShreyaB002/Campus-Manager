@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated participant, organizer, or administrator profile with role and contact details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "mobile": { "type": "string", "maxLength": 32 },
+        "college": { "type": "string", "maxLength": 160 },
+        "course": { "type": "string", "maxLength": 120 },
+        "academicYear": { "type": "string", "maxLength": 40 },
+        "photoURL": { "type": "string", "maxLength": 120000 },
+        "participantId": { "type": "string", "maxLength": 32 },
+        "role": { "type": "string", "enum": ["student", "organizer", "admin"] },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "fullName", "email", "role", "createdAt"]
+    },
+    "Workshop": {
+      "title": "Workshop",
+      "description": "Campus technical workshop published by the administrator.",
+      "type": "object",
+      "properties": {
+        "workshopId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "code": { "type": "string", "maxLength": 16 },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "instructor": { "type": "string", "maxLength": 120 },
+        "eligibility": { "type": "string", "maxLength": 180 },
+        "date": { "type": "string", "maxLength": 32 },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "duration": { "type": "string", "maxLength": 40 },
+        "capacity": { "type": "integer" },
+        "registeredCount": { "type": "integer" },
+        "checkedInCount": { "type": "integer" },
+        "venue": { "type": "string", "maxLength": 160 },
+        "building": { "type": "string", "maxLength": 120 },
+        "floor": { "type": "string", "maxLength": 40 },
+        "room": { "type": "string", "maxLength": 40 },
+        "imageURL": { "type": "string", "maxLength": 400 },
+        "registrationDeadline": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["workshopId", "title", "instructor", "capacity", "venue", "isActive"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Unique student registration record keyed by workshopId__studentUid.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "maxLength": 192, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "workshopId": { "type": "string", "maxLength": 64 },
+        "participantId": { "type": "string", "maxLength": 32 },
+        "registrationStatus": { "type": "string", "enum": ["confirmed", "cancelled"] }
+      },
+      "required": ["registrationId", "studentUid", "workshopId", "participantId", "registrationStatus"]
+    },
+    "QrToken": {
+      "title": "QrToken",
+      "description": "Hashed opaque QR pass token keyed by SHA-256 tokenHash for secure gate lookup.",
+      "type": "object",
+      "properties": {
+        "tokenId": { "type": "string", "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "participantId": { "type": "string", "maxLength": 32 },
+        "tokenHash": { "type": "string", "maxLength": 64 },
+        "revoked": { "type": "boolean" }
+      },
+      "required": ["tokenId", "studentUid", "participantId", "tokenHash", "revoked"]
+    },
+    "CheckIn": {
+      "title": "CheckIn",
+      "description": "Immutable unique attendance record keyed by workshopId__studentUid.",
+      "type": "object",
+      "properties": {
+        "checkInId": { "type": "string", "maxLength": 192, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "workshopId": { "type": "string", "maxLength": 64 },
+        "organizerUid": { "type": "string", "maxLength": 128 },
+        "checkInStatus": { "type": "string", "enum": ["checked_in"] }
+      },
+      "required": ["checkInId", "studentUid", "workshopId", "organizerUid", "checkInStatus"]
+    },
+    "GateAssignment": {
+      "title": "GateAssignment",
+      "description": "Maps a gate organizer UID strictly to an assigned workshop.",
+      "type": "object",
+      "properties": {
+        "organizerUid": { "type": "string", "maxLength": 128 },
+        "workshopId": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["organizerUid", "workshopId"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": { "$ref": "#/entities/User" }, "description": "Authenticated user profiles with RBAC role." },
+    "/workshops/{workshopId}": { "schema": { "$ref": "#/entities/Workshop" }, "description": "Published workshops catalog." },
+    "/registrations/{registrationId}": { "schema": { "$ref": "#/entities/Registration" }, "description": "Unique student workshop registrations." },
+    "/qrTokens/{tokenHash}": { "schema": { "$ref": "#/entities/QrToken" }, "description": "SHA-256 hashed opaque QR pass tokens." },
+    "/checkIns/{checkInId}": { "schema": { "$ref": "#/entities/CheckIn" }, "description": "Immutable atomic attendance records." },
+    "/gateAssignments/{assignmentId}": { "schema": { "$ref": "#/entities/GateAssignment" }, "description": "Gate organizer workshop assignments." }
+  }
+}

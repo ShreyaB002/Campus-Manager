@@ -1,0 +1,6 @@
+{
+  "name": "Quadrant — Campus TechFest & Event Pass Platform",
+  "description": "Unified 3D campus event management platform for student registrations, identity verification, opaque QR event passes, offline-resilient gate scanning, and festival administration.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
