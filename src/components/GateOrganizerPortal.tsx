@@ -354,16 +354,9 @@ export const GateOrganizerPortal: React.FC<Props> = ({
                       className="h-20 w-20 shrink-0 rounded-xl border border-cyan-500/40 object-cover"
                     />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-lg font-semibold text-white">
-                          {result.participant.fullName}
-                        </p>
-                        {result.participant.isSample && (
-                          <span className="rounded border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-medium text-violet-200 shrink-0">
-                            Sample
-                          </span>
-                        )}
-                      </div>
+                      <p className="truncate text-lg font-semibold text-white">
+                        {result.participant.fullName}
+                      </p>
                       <p className="truncate text-xs text-slate-300">
                         {result.participant.college}
                       </p>
@@ -415,7 +408,7 @@ export const GateOrganizerPortal: React.FC<Props> = ({
                 <th className="px-5 py-3 font-medium">Participant</th>
                 <th className="px-5 py-3 font-medium">ID</th>
                 <th className="px-5 py-3 font-medium">College</th>
-                <th className="px-5 py-3 font-medium">Type</th>
+                <th className="px-5 py-3 font-medium">Status</th>
                 <th className="px-5 py-3 font-medium">Time</th>
               </tr>
             </thead>
@@ -430,14 +423,8 @@ export const GateOrganizerPortal: React.FC<Props> = ({
                     <td className="px-5 py-3 font-mono text-cyan-300">{ci.participantId}</td>
                     <td className="px-5 py-3 text-slate-400">{p?.college || '—'}</td>
                     <td className="px-5 py-3">
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-                          ci.isSample
-                            ? 'border-violet-500/35 bg-violet-500/10 text-violet-200'
-                            : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-                        }`}
-                      >
-                        {ci.isSample ? 'Sample' : 'Live Demo'}
+                      <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200">
+                        Checked In
                       </span>
                     </td>
                     <td className="px-5 py-3 font-mono text-slate-400 tabular-nums">

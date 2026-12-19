@@ -118,11 +118,6 @@ export const DigitalEventPass: React.FC<Props> = ({ user, workshops }) => {
                 <p className="text-xs font-semibold tracking-wider text-cyan-300 uppercase">
                   Quadrant Digital Event Pass
                 </p>
-                {user.isSample && (
-                  <span className="rounded border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-medium text-violet-200">
-                    Sample
-                  </span>
-                )}
               </div>
               <div className="mt-4 flex items-center gap-4">
                 {user.photoURL ? (

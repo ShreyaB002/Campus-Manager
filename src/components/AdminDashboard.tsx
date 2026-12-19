@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { WORKSHOP_IMAGE_PRESETS } from '../data/demoSeed';
+import { WORKSHOP_IMAGE_PRESETS } from '../data/initialData';
 import type {
   CheckIn,
   GateAssignment,
@@ -223,7 +223,7 @@ export const AdminDashboard: React.FC<Props> = ({
       'Name',
       'Email',
       'College',
-      'RecordType',
+      'Status',
       'CheckedInAt',
     ];
     const rows = filteredCheckIns.map((ci) => {
@@ -236,7 +236,7 @@ export const AdminDashboard: React.FC<Props> = ({
         u?.fullName || ci.participantId,
         u?.email || '',
         u?.college || '',
-        ci.isSample ? 'Sample' : 'Live Demo',
+        'Checked In',
         ci.checkedInAt,
       ];
     });
@@ -260,7 +260,7 @@ export const AdminDashboard: React.FC<Props> = ({
           <p className="font-mono text-xs text-violet-300">Organization Organizer</p>
           <h1 className="mt-1 text-2xl font-bold text-white">Administrator Dashboard</h1>
           <p className="mt-1 text-xs text-slate-400">
-            Live local metrics calculated from stored demo records in this browser.
+            Live overview of workshops, participants, gate assignments, and check-ins.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -270,7 +270,7 @@ export const AdminDashboard: React.FC<Props> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-300 hover:border-amber-500/50 hover:text-amber-200 transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Demo Data
+            Reset Data
           </button>
           <button
             type="button"
@@ -433,7 +433,7 @@ export const AdminDashboard: React.FC<Props> = ({
                 <th className="px-4 py-3 font-medium">ID &amp; Pass</th>
                 <th className="px-4 py-3 font-medium">College &amp; Course</th>
                 <th className="px-4 py-3 font-medium">Registered Workshops</th>
-                <th className="px-4 py-3 font-medium">Source</th>
+                <th className="px-4 py-3 font-medium">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80 text-slate-200">
@@ -470,14 +470,8 @@ export const AdminDashboard: React.FC<Props> = ({
                       {wsCodes.join(', ') || 'None'}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
-                          p.isSample
-                            ? 'border-violet-500/35 bg-violet-500/10 text-violet-200'
-                            : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-                        }`}
-                      >
-                        {p.isSample ? 'Sample' : 'Registered'}
+                      <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200">
+                        Registered
                       </span>
                     </td>
                   </tr>
@@ -684,7 +678,7 @@ export const AdminDashboard: React.FC<Props> = ({
                     <th className="px-4 py-3 font-medium">Participant</th>
                     <th className="px-4 py-3 font-medium">ID</th>
                     <th className="px-4 py-3 font-medium">Workshop</th>
-                    <th className="px-4 py-3 font-medium">Source</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium">Checked In At</th>
                   </tr>
                 </thead>
@@ -700,14 +694,8 @@ export const AdminDashboard: React.FC<Props> = ({
                         <td className="px-4 py-3 font-mono text-cyan-300">{ci.participantId}</td>
                         <td className="px-4 py-3 font-mono">{ws?.code || ci.workshopId}</td>
                         <td className="px-4 py-3">
-                          <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
-                              ci.isSample
-                                ? 'border-violet-500/35 bg-violet-500/10 text-violet-200'
-                                : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-                            }`}
-                          >
-                            {ci.isSample ? 'Sample' : 'Live Demo'}
+                          <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200">
+                            Checked In
                           </span>
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-400 tabular-nums">
@@ -922,14 +910,14 @@ export const AdminDashboard: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Confirm Reset Demo Data Modal */}
+      {/* Confirm Reset Data Modal */}
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0b1224] p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-white">Reset Demo Data?</h2>
+            <h2 className="text-lg font-semibold text-white">Reset Application Data?</h2>
             <p className="text-xs leading-relaxed text-slate-300">
               This clears any workshops, participant registrations, gate accounts, and check-ins
-              added during your session and restores the original four workshops and sample dataset.
+              added during your session and restores the initial event configuration.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -944,11 +932,11 @@ export const AdminDashboard: React.FC<Props> = ({
                 onClick={() => {
                   onResetDemoData();
                   setConfirmReset(false);
-                  setNotice('Demo dataset restored to original sample state.');
+                  setNotice('Application data restored to initial state.');
                 }}
                 className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-500"
               >
-                Restore Original Data
+                Restore Initial Data
               </button>
             </div>
           </div>

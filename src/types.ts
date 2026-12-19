@@ -4,7 +4,7 @@ export interface UserProfile {
   uid: string;
   fullName: string;
   email: string;
-  password: string; // Local demo mode only — never production auth
+  password: string;
   mobile: string;
   college: string;
   course: string;

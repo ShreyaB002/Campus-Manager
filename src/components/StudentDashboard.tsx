@@ -58,11 +58,6 @@ export const StudentDashboard: React.FC<Props> = ({
           <p className="mt-1 text-xs text-slate-400">
             Participant ID:{' '}
             <span className="font-mono text-cyan-300">{user.participantId || 'Pending'}</span>
-            {user.isSample && (
-              <span className="ml-2 rounded border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-medium text-violet-200">
-                Sample Participant
-              </span>
-            )}
           </p>
         </div>
         <button

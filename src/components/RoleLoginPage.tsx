@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { HERO_BG_IMAGE } from '../data/demoSeed';
+import { HERO_BG_IMAGE } from '../data/initialData';
 import type { UserRole } from '../types';
 
 interface Props {

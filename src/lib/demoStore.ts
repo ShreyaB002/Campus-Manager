@@ -1,8 +1,8 @@
 import {
-  createInitialDemoDatabase,
+  createInitialDatabase,
   makeAvatarDataUrl,
   WORKSHOP_IMAGE_PRESETS,
-} from '../data/demoSeed';
+} from '../data/initialData';
 import type {
   CheckIn,
   DemoDatabase,
@@ -68,7 +68,7 @@ export function loadDemoDatabase(): DemoDatabase {
   try {
     const raw = localStorage.getItem(DB_STORAGE_KEY);
     if (!raw) {
-      const seeded = createInitialDemoDatabase();
+      const seeded = createInitialDatabase();
       localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seeded));
       return seeded;
     }
@@ -81,13 +81,13 @@ export function loadDemoDatabase(): DemoDatabase {
       !Array.isArray(parsed.checkIns) ||
       !Array.isArray(parsed.gateAssignments)
     ) {
-      const seeded = createInitialDemoDatabase();
+      const seeded = createInitialDatabase();
       localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seeded));
       return seeded;
     }
     return parsed;
   } catch {
-    const seeded = createInitialDemoDatabase();
+    const seeded = createInitialDatabase();
     try {
       localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seeded));
     } catch {
@@ -101,13 +101,13 @@ export function saveDemoDatabase(db: DemoDatabase): DemoDatabase {
   try {
     localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
   } catch {
-    throw new Error('Browser storage is full. Try uploading a smaller photo or resetting demo data.');
+    throw new Error('Storage limit reached. Please upload a smaller photo and try again.');
   }
   return db;
 }
 
 export function resetDemoDatabase(): DemoDatabase {
-  const seeded = createInitialDemoDatabase();
+  const seeded = createInitialDatabase();
   localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(seeded));
   return seeded;
 }
@@ -573,7 +573,7 @@ export function evaluateScanCode(
       result: {
         kind: 'invalid',
         headline: 'INVALID QR',
-        message: 'No matching participant pass was found in local records.',
+        message: 'No matching participant pass was found.',
         workshopId,
         workshopTitle,
         scannedAt: now,

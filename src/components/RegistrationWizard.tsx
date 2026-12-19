@@ -149,7 +149,7 @@ export const RegistrationWizard: React.FC<Props> = ({
           <p className="mt-1 text-xs text-slate-400">
             {existingUser
               ? `Signed in as ${existingUser.email}`
-              : 'Create your local demo participant pass and receive a unique QR code immediately.'}
+              : 'Create your participant account and receive a unique QR event pass immediately.'}
           </p>
         </div>
         <button
@@ -188,7 +188,7 @@ export const RegistrationWizard: React.FC<Props> = ({
           <div className="flex-1 min-w-[200px]">
             <p className="text-xs font-medium text-white">Participant Photograph (Optional)</p>
             <p className="text-[11px] text-slate-400">
-              Stored locally in your browser and shown at the gate scanner before approving entry.
+              Displayed on your digital pass and shown at the gate scanner before approving entry.
             </p>
             <input
               type="file"
